@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: lms_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: lms_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - lms_network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lms_app
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres123@postgres:5432/lms_db?schema=public
+      JWT_ACCESS_SECRET: your-super-secret-jwt-access-key-12345
+      JWT_REFRESH_SECRET: your-super-secret-jwt-refresh-key-67890
+      JWT_ACCESS_EXPIRATION: 15m
+      JWT_REFRESH_EXPIRATION: 7d
+      EMAIL_HOST: smtp.gmail.com
+      EMAIL_PORT: 587
+      EMAIL_USER: your-email@gmail.com
+      EMAIL_PASSWORD: your-app-password
+      EMAIL_FROM: noreply@lms.com
+      NODE_ENV: production
+    depends_on:
+      - postgres
+    networks:
+      - lms_network
+    command: sh -c "npx prisma migrate deploy && npm run start:prod"
+
+volumes:
+  postgres_data:
+
+networks:
+  lms_network:
+    driver: bridge
+```
+
+### `.dockerignore` (root papkada yarating):
+```
+node_modules
+dist
+.env
+.git
+.gitignore
+README.md
+npm-debug.log
+.DS_Store
